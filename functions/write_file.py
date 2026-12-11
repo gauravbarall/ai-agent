@@ -1,0 +1,52 @@
+import os
+
+schema_write_file = {
+    "type": "function",
+    "function": {
+        "name": "write_file",
+        "description": "Writes content to a file, creating it if it does not exist or overwriting it if it already exists",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "The path of the file to write, relative to the working directory",
+                "content": {
+                    "type": "string",
+                    "description": "The text content to write or overwrite into the file",
+                },
+            },
+        },
+        "required": ["file_path", "content"],
+    },
+},
+}
+
+def write_file(working_directory: str, file_path: str, content:str) -> str:
+    try:
+        # get absolute path of the working directory
+        working_dir_abs = os.path.abspath(working_directory)
+
+        # construct the file path
+        target_file = os.path.normpath(os.path.join(working_dir_abs, file_path))
+
+        # check whether the target file is inside the working directory
+        valid_file_path = os.path.commonpath([working_dir_abs, target_file]) == working_dir_abs
+        if not valid_file_path:
+            return f'Error: Cannot write to "{file_path}" as it is outside the permitted working directory'
+
+        # Check whether the target path is a directory
+        if os.path.isdir(target_file):
+            return f'Error: Cannot write to "{file_path}" as it is a directory'
+
+        # Create parent directories if they don't exist
+        parent_dir = os.path.dirname(target_file)
+        os.makedirs(parent_dir, exist_ok=True)
+
+        # write content to the file
+        with open(target_file, 'w') as f:
+            f.write(content)
+        return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
+
+    except Exception as e:
+        return f"Error: {e}"
